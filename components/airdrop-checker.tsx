@@ -8,6 +8,8 @@ import { APP_URL } from '@/lib/constants'
 const FOLLOW_HANDLE = '@harshshukla'
 const FOLLOW_PROFILE_URL = 'https://farcaster.xyz/harshshukla'
 const FOLLOW_DELAY_SECONDS = 5
+const SHARE_URL =
+  'https://farcaster.xyz/miniapps/Ir7V0I-WnnDZ/gmonad-airdrop-checker   '
 
 const formatter = Intl.NumberFormat('en-US', {
   maximumFractionDigits: 0,
@@ -76,6 +78,50 @@ export function AirdropChecker() {
     setShareIntent(null)
   }
 
+  function playSuccessTone() {
+    try {
+      const AudioContextImpl =
+        typeof window !== 'undefined'
+          ? window.AudioContext ||
+            (window as typeof window & {
+              webkitAudioContext?: typeof AudioContext
+            }).webkitAudioContext
+          : null
+
+      if (!AudioContextImpl) {
+        return
+      }
+
+      const audioContext = new AudioContextImpl()
+      const oscillator = audioContext.createOscillator()
+      const gainNode = audioContext.createGain()
+
+      oscillator.type = 'triangle'
+      oscillator.frequency.setValueAtTime(880, audioContext.currentTime)
+
+      gainNode.gain.value = 0.001
+      gainNode.gain.exponentialRampToValueAtTime(
+        0.2,
+        audioContext.currentTime + 0.05,
+      )
+      gainNode.gain.exponentialRampToValueAtTime(
+        0.0001,
+        audioContext.currentTime + 0.4,
+      )
+
+      oscillator.connect(gainNode).connect(audioContext.destination)
+      oscillator.start()
+      oscillator.stop(audioContext.currentTime + 0.4)
+      oscillator.onended = () => {
+        audioContext.close().catch(() => {
+          // ignore close errors
+        })
+      }
+    } catch (err) {
+      console.error('Unable to play success tone', err)
+    }
+  }
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!canSubmit) {
@@ -111,17 +157,20 @@ export function AirdropChecker() {
       setHasResult(true)
       if (payload.eligible) {
         setAmount(payload.amount)
+        const confirmationMessage = `✅ Confirmed ${formatter.format(
+          payload.amount,
+        )} GMON for ${shortAddress} with @gmonadoffical x account.\n\nWallet: ${shortAddress}\n\nStay tuned for the claim window drops.\n\nCheck your allocation:`.trim()
         setShareIntent({
-          text: `Just confirmed ${formatter.format(
-            payload.amount,
-          )} GMON for ${shortAddress} with @gmonadoffical x account. Paste your wallet here to check yours:${APP_URL}`
+          text: confirmationMessage,
         })
+        playSuccessTone()
       } else {
         setError(
           'Address is not eligible yet. Double-check you pasted the wallet that received the drop.',
         )
+        const exploreMessage = `🚧 ${shortAddress} isn't live yet, but @gmonadoffical x account is shipping new GMON plays.\n\nFollow along to be early for the next wave.\n\nExplore the mini app:`.trim()
         setShareIntent({
-          text: `${shortAddress} is not live yet, but @gmonadoffical x account is shipping new GMON plays. Open the mini app and explore the next drops: ${APP_URL}`,
+          text: exploreMessage,
         })
       }
     } catch (err) {
@@ -141,6 +190,7 @@ export function AirdropChecker() {
     try {
       actions.composeCast({
         text: message,
+        embeds: [SHARE_URL],
       })
       return true
     } catch (err) {
