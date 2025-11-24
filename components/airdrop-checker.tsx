@@ -114,7 +114,7 @@ export function AirdropChecker() {
         setShareIntent({
           text: `Just confirmed ${formatter.format(
             payload.amount,
-          )} GMON for ${shortAddress} with @gmonadoffical x account. Paste your wallet here to check yours: ${APP_URL}`,
+          )} GMON for ${shortAddress} with @gmonadoffical x account. Paste your wallet here to check yours:${APP_URL}`
         })
       } else {
         setError(
